@@ -1,62 +1,59 @@
-import re
-
-class NodoDOM:
-    def __init__(self, nombre, texto=None):
-        self.nombre = nombre
-        self.texto = texto
-        self.hijos = []
-
-    def agregar_hijo(self, hijo):
-        self.hijos.append(hijo)
+from dom import Document
+from dom import Element
+from dom import TextNode
 
 
 class TreeBuilder:
-    def __init__(self, lexer_tokens):
-        self.lexer_tokens = lexer_tokens
 
-    def construir(self):
+    def build(self, lexer_tokens):
 
-        documento = NodoDOM("Document")
-        pila = [documento]
+        document = Document()
 
-        for token in self.lexer_tokens:
+        stack = [document]
 
-            # OPEN_TAG(nombre, atributos)
-            if token.startswith("OPEN_TAG("):
+        for token in lexer_tokens:
 
-                contenido = token[len("OPEN_TAG("):-1]
+            # -------------------------
+            # OPEN TAG
+            # -------------------------
 
-                nombre = contenido.split(",", 1)[0].strip()
+            if token.token_type == "OPEN_TAG":
 
-                nodo = NodoDOM(nombre)
+                element = Element(
+                    token.tag,
+                    token.attributes
+                )
 
-                pila[-1].agregar_hijo(nodo)
+                element.parent = stack[-1]
 
-                pila.append(nodo)
+                stack[-1].children.append(
+                    element
+                )
 
-            # TEXT(...)
-            elif token.startswith("TEXT("):
+                stack.append(element)
 
-                texto = token[len("TEXT("):-1].strip('"')
+            # -------------------------
+            # TEXT
+            # -------------------------
 
-                nodo_texto = NodoDOM("#text", texto)
+            elif token.token_type == "TEXT":
 
-                pila[-1].agregar_hijo(nodo_texto)
+                text = TextNode(
+                    token.text
+                )
 
-            # CLOSE_TAG(...)
-            elif token.startswith("CLOSE_TAG("):
+                text.parent = stack[-1]
 
-                pila.pop()
+                stack[-1].children.append(
+                    text
+                )
 
-        return documento
+            # -------------------------
+            # CLOSE TAG
+            # -------------------------
 
-    def imprimir(self, nodo, nivel=0):
+            elif token.token_type == "CLOSE_TAG":
 
-        print("    " * nivel + nodo.nombre)
+                stack.pop()
 
-        for hijo in nodo.hijos:
-
-            if hijo.nombre == "#text":
-                print("    " * (nivel + 1) + hijo.texto)
-            else:
-                self.imprimir(hijo, nivel + 1)
+        return document

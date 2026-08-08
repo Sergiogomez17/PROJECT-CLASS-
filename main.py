@@ -1,54 +1,180 @@
-from lector_html import LectorHTML
-from lexer_html import LexerHTML
-from tokenizador_html import TokenizadorHTML
+from document_loader import DocumentLoader
+from tokenizer import HTMLTokenizer
+from lexer import HTMLLexer
 from tree_builder import TreeBuilder
+from dom_bridge import DOMBridge
+from script_loader import ScriptLoader
+from javascript_engine import JavaScriptEngine
+from dom import Element
+from tree_printer import print_tree
 from browser import Browser
-import renderer as renderer_module
-from renderer import Renderer
-from dom import Element, TextNode
 
 
-# Los archivos Browser, Renderer y DOM usan _init_ en lugar de __init__.
-# Como no se modifican, se registra aquí el constructor que Python debe usar.
-Browser.__init__ = Browser._init_
-Renderer.__init__ = Renderer._init_
-# En renderer.py la importación de Element quedó comentada; se proporciona
-# desde aquí para no alterar ese archivo.
-renderer_module.Element = Element
+# =====================================
+# 1. CARGAR DOCUMENTO HTML
+# =====================================
+
+loader = DocumentLoader()
+
+html = loader.load(
+    "resources/index.html"
+)
 
 
-def adaptar_para_renderer(nodo):
-    """Convierte el árbol de TreeBuilder al formato que Renderer necesita."""
-    if nodo.nombre == "#text":
-        texto = TextNode.__new__(TextNode)
-        texto.text = nodo.texto
-        texto.children = []
-        return texto
+# =====================================
+# 2. TOKENIZAR HTML
+# =====================================
 
-    elemento = Element.__new__(Element)
-    elemento.tag = nodo.nombre
-    elemento.children = [adaptar_para_renderer(hijo) for hijo in nodo.hijos]
-    return elemento
+tokenizer = HTMLTokenizer()
 
-# Fase 1: Leer el archivo HTML
-lector = LectorHTML("resources/index.html")
-contenido = lector.leer()
-# Al activarlo se imprieme el contenido del archivo HTML
-# print(contenido)
+tokens = tokenizer.tokenize(
+    html
+)
 
-# Fase 2: Tokenizar el contenido
-tokenizador = TokenizadorHTML(contenido)
-tokens = tokenizador.tokenizar()
 
-# Fase 3
-lexer = LexerHTML(tokens)
-lexer_tokens = lexer.analizar()
+# =====================================
+# 3. ANALISIS LEXICO
+# =====================================
 
-# Fase 4
-builder = TreeBuilder(lexer_tokens)
-dom = builder.construir()
+lexer = HTMLLexer()
 
-builder.imprimir(dom)
+lexer_tokens = lexer.analyze(
+    tokens
+)
+
+
+# =====================================
+# 4. CONSTRUIR DOM
+# =====================================
+
+tree_builder = TreeBuilder()
+
+dom = tree_builder.build(
+    lexer_tokens
+)
+
+
+# =====================================
+# 5. CREAR DOM BRIDGE
+# =====================================
+
+bridge = DOMBridge(
+    dom
+)
+
+
+# =====================================
+# 6. MOSTRAR DOM ORIGINAL
+# =====================================
+
+print(
+    "=== DOM ANTES DE JAVASCRIPT ==="
+)
+
+print_tree(
+    dom
+)
+
+
+# =====================================
+# 7. BUSCAR <script src="">
+# =====================================
+
+script_src = None
+
+
+def buscar_script(node):
+
+    global script_src
+
+    if isinstance(
+        node,
+        Element
+    ):
+
+        if node.tag == "script":
+
+            script_src = (
+                node.attributes.get(
+                    "src"
+                )
+            )
+
+            return
+
+    for child in node.children:
+
+        buscar_script(
+            child
+        )
+
+
+buscar_script(
+    dom
+)
+
+
+print(
+    "\n=== SCRIPT ENCONTRADO ==="
+)
+
+print(
+    script_src
+)
+
+
+# =====================================
+# 8. CARGAR JAVASCRIPT
+# =====================================
+
+script_loader = ScriptLoader()
+
+javascript = script_loader.load(
+    "resources/" + script_src
+)
+
+
+# =====================================
+# 9. CREAR MOTOR JAVASCRIPT
+# =====================================
+
+engine = JavaScriptEngine(
+    bridge
+)
+
+
+# =====================================
+# 10. EJECUTAR JAVASCRIPT
+# =====================================
+
+print(
+    "\n=== EJECUTANDO JAVASCRIPT ==="
+)
+
+engine.execute(
+    javascript.source
+)
+
+
+# =====================================
+# 11. MOSTRAR DOM MODIFICADO
+# =====================================
+
+print(
+    "\n=== DOM DESPUES DE JAVASCRIPT ==="
+)
+
+print_tree(
+    dom
+)
+
+
+# =====================================
+# 12. MOSTRAR MINIBROWSER
+# =====================================
 
 browser = Browser()
-browser.display(adaptar_para_renderer(dom))
+
+browser.display(
+    dom
+)

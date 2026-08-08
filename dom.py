@@ -1,6 +1,6 @@
 class Node:
 
-    def _init_(self):
+    def __init__(self):
 
         self.parent = None
         self.children = []
@@ -8,28 +8,34 @@ class Node:
 
 class Document(Node):
 
-    def _init_(self):
+    def __init__(self):
 
-        super()._init_()
+        super().__init__()
 
         self.type = "Document"
 
 
 class Element(Node):
 
-    def _init_(self, tag, attributes=None):
+    def __init__(
+        self,
+        tag,
+        attributes=None
+    ):
 
-        super()._init_()
+        super().__init__()
 
         self.tag = tag
 
-        self.attributes = attributes or {}
+        self.attributes = (
+            attributes or {}
+        )
 
 
 class TextNode(Node):
 
-    def _init_(self, text):
+    def __init__(self, text):
 
-        super()._init_()
+        super().__init__()
 
         self.text = text

@@ -5,25 +5,23 @@ from renderer import Renderer
 
 class Browser:
 
-    def _init_(self):
+    def __init__(self):
 
         self.window = tk.Tk()
 
         self.window.title("MiniBrowser")
 
         self.canvas = tk.Canvas(
-
             self.window,
-
             width=800,
-
             height=600,
-
             bg="white"
-
         )
 
-        self.canvas.pack(fill="both", expand=True)
+        self.canvas.pack(
+            fill="both",
+            expand=True
+        )
 
     def display(self, dom):
 
